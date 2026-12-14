@@ -1,21 +1,28 @@
+#![feature(decl_macro)]
+#![feature(trim_prefix_suffix)]
+
 #![feature(rustc_private)]
 extern crate rustc_ast;
 extern crate rustc_ast_pretty;
+extern crate rustc_data_structures;
 extern crate rustc_driver;
 extern crate rustc_interface;
 extern crate rustc_session;
 extern crate rustc_span;
 
+pub mod compile_command;
 pub mod compiler;
 pub mod config;
 
-use std::time::{Duration, Instant};
+use std::env;
 use std::fs;
+use std::time::{Duration, Instant};
 
 use rustc_interface::{create_and_enter_global_ctxt, passes, run_compiler};
 use rustc_interface::interface::Result as CompilerResult;
 use rustc_span::ErrorGuaranteed;
 
+use crate::compile_command::adjusted_compile_command;
 use crate::compiler::base_compiler_config;
 use crate::config::Config;
 
@@ -97,6 +104,11 @@ pub fn run(config: Config) -> CompilerResult<RevealResult> {
 
             match &config.output_dir_path {
                 Some(output_dir_path) => {
+                    let mut output_dir_path = output_dir_path.as_path();
+                    if let Ok(current_dir_path) = env::current_dir() {
+                        output_dir_path = output_dir_path.trim_prefix(current_dir_path);
+                    }
+
                     if let Err(error) = fs::create_dir_all(output_dir_path) {
                         tcx.dcx().fatal(format!("cannot create output directory `{}`: {}", output_dir_path.display(), error));
                     }
@@ -110,6 +122,18 @@ pub fn run(config: Config) -> CompilerResult<RevealResult> {
                     let output_src_path = output_dir_path.join(src_file_name);
                     if let Err(error) = fs::write(&output_src_path, &reveal_result.generated_crate_code) {
                         tcx.dcx().fatal(format!("cannot write revealed crate source to `{}`: {}", output_src_path.display(), error));
+                    }
+
+                    let output_build_dir_path = output_dir_path.join("build");
+                    if let Err(error) = fs::create_dir_all(&output_build_dir_path) {
+                        tcx.dcx().fatal(format!("cannot create output directory `{}`: {}", output_build_dir_path.display(), error));
+                    }
+
+                    let compile_command = adjusted_compile_command(&config.compiler_invocation, &src_path, &output_src_path, &output_build_dir_path);
+
+                    let output_compile_command_path = output_dir_path.join("compile.sh");
+                    if let Err(error) = fs::write(&output_compile_command_path, &format!("{:?}", compile_command)) {
+                        tcx.dcx().fatal(format!("cannot write revealed crate compile command to `{}`: {}", output_compile_command_path.display(), error));
                     }
                 }
                 None => println!("{}", reveal_result.generated_crate_code),

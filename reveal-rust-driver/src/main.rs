@@ -85,7 +85,10 @@ pub fn main() -> process::ExitCode {
     //       we are passed the path to rustc as the first argument.
     //       This is ignored, since we are using rustc_driver directly to invoke the compiler.
     let rustc_wrapper = args.get(1).map(Path::new).and_then(Path::file_stem) == Some("rustc".as_ref());
-    if rustc_wrapper { args.remove(1); }
+    let rustc_path = match rustc_wrapper {
+        true => PathBuf::from(args.remove(1)),
+        false => PathBuf::from("rustc"),
+    };
 
     // Make `reveal-rust-driver --rustc` work like a subcommand that passes further args to rustc directly.
     // For example, `reveal-rust-driver --rustc --version` will print
@@ -190,6 +193,11 @@ pub fn main() -> process::ExitCode {
 
         let config = Config {
             compiler_config,
+            compiler_invocation: config::CompilerInvocation {
+                rustc: rustc_path,
+                args: args[1..].to_vec(),
+                cargo_invocation,
+            },
             invocation_fingerprint: reveal_rust_args_str.clone(),
             reveal_rust_target_dir_root,
             output_dir_path,

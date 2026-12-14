@@ -6,6 +6,7 @@ use rustc_lint_defs::Level as LintLevel;
 use rustc_session::config::{ExternEntry, ExternLocation, Externs};
 
 /// Configure the compiler for the compilation of previously revealed code.
+// TODO: Keep options in sync with `reveal_rust_driver::compile_command::adjusted_build_command`.
 pub fn configure_compiler(compiler_config: &mut CompilerConfig) {
     // The generated crate code uses many unstable and internal features, most of which are emitted by rustc itself.
     compiler_config.opts.unstable_features = UnstableFeatures::Allow;

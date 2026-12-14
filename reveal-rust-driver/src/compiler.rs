@@ -1,8 +1,6 @@
-use std::collections::BTreeMap;
-
 use rustc_interface::Config as CompilerConfig;
 use rustc_session::Session;
-use rustc_session::config::{CrateType, ExternEntry, ExternLocation, Externs, Input};
+use rustc_session::config::{CrateType, Input};
 use rustc_span::Symbol;
 use rustc_span::source_map::RealFileLoader;
 
@@ -87,27 +85,6 @@ pub fn base_compiler_config_from_parts(compiler_config: &CompilerConfig, invocat
     // the Cargo change https://github.com/rust-lang/cargo/pull/14963
     // for more details.
     compiler_config.crate_check_cfg.push("cfg(test)".to_owned());
-
-    let mut externs = BTreeMap::<String, ExternEntry>::new();
-    for (key, entry) in compiler_config.opts.externs.iter() {
-        externs.insert(key.clone(), entry.clone());
-    }
-    // Externs for some std macros may have to be loaded.
-    externs.insert("alloc".to_owned(), ExternEntry {
-        location: ExternLocation::FoundInLibrarySearchDirectories,
-        is_private_dep: false,
-        add_prelude: true,
-        nounused_dep: false,
-        force: false,
-    });
-    externs.insert("std_detect".to_owned(), ExternEntry {
-        location: ExternLocation::FoundInLibrarySearchDirectories,
-        is_private_dep: false,
-        add_prelude: true,
-        nounused_dep: false,
-        force: false,
-    });
-    compiler_config.opts.externs = Externs::new(externs);
 
     compiler_config
 }

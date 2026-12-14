@@ -2,6 +2,12 @@ use std::path::PathBuf;
 
 use rustc_interface::Config as CompilerConfig;
 
+pub struct CompilerInvocation {
+    pub rustc: PathBuf,
+    pub args: Vec<String>,
+    pub cargo_invocation: bool,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct UnstableFlags {
     pub verify_ast_lowering: bool,
@@ -16,6 +22,7 @@ pub struct Options {
 
 pub struct Config {
     pub compiler_config: CompilerConfig,
+    pub compiler_invocation: CompilerInvocation,
     pub invocation_fingerprint: Option<String>,
     pub reveal_rust_target_dir_root: Option<PathBuf>,
     pub output_dir_path: Option<PathBuf>,

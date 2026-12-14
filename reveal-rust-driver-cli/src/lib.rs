@@ -66,7 +66,10 @@ pub fn decode_reveal_targets(s: &str) -> Vec<RevealTarget> {
                 "" => None,
                 platform => Some(platform.to_owned()),
             };
-            let features = features.split(',').map(ToOwned::to_owned).collect::<Vec<_>>();
+            let features = 'features: {
+                if features.is_empty() { break 'features vec![]; }
+                features.split(',').map(ToOwned::to_owned).collect::<Vec<_>>()
+            };
             let output_dir_path = PathBuf::from(output_dir_path);
             RevealTarget { package_name, src_path, codegen, test, platform, features, output_dir_path }
         })

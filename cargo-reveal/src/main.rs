@@ -505,6 +505,11 @@ fn resolve_reveal_targets(cargo_invocation: &CargoInvocation, output_root_dir_pa
             //       `cargo::compiler::CompileMode::Check { test: true }`.
             //       The value of the test field is lost in the unit graph serialization.
             UnitMode::Check => 'arm: {
+                // NOTE: Integration tests can be reliably discerned and can only be checked as a test target.
+                if root_unit.target.kind.contains(&cargo_metadata::TargetKind::Test) {
+                    break 'arm true;
+                }
+
                 let Some((twin_in_check_pair_unit_idx, _)) = unit_graph.units.iter().enumerate().find(|&(i, unit)| {
                     i != root_unit_idx
                         && unit.pkg_id == root_unit.pkg_id
